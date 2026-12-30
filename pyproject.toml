@@ -16,4 +16,5 @@ ignore = ["E501", "E401", "F401", "F541", "F811"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "Hayari.settings.local"
-python_files = ["test_*.py", "*_tests.py"]
+pythonpath = ["."]
+python_files = ["test_*.py", "*_tests.py", "tests.py"]
