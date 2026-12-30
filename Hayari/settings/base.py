@@ -82,6 +82,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
 
     'rest_framework',
+    'drf_spectacular',
     'corsheaders',
     "django.contrib.humanize",
     "location_field",
@@ -95,6 +96,7 @@ INSTALLED_APPS = [
 ]
 
 REST_FRAMEWORK = {
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'DEFAULT_AUTHENTICATION_CLASSES':
         (
             "Users.services.token_cache.CacheJWTAuthentication",
@@ -363,3 +365,10 @@ UNFOLD = {
 
 
 MAX_UPLOAD_SIZE = 500 * 1024 * 1024  # 500 MB
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Hayari API',
+    'DESCRIPTION': 'Backend API documentation for Hayari platform',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+}
