@@ -20,7 +20,7 @@ class GoogleOIDC:
         aud = claims.get("aud")
         azp = claims.get("azp")  # authorized party shows the actual client in multi-aud tokens
         allowed = set(settings.GOOGLE_ALLOWED_CLIENT_IDS)
-        if aud not in allowed and (azp and azp not in allowed):
+        if aud not in allowed and (not azp or azp not in allowed):
             raise ValueError("Audience not allowed")
         # exp
         if int(claims["exp"]) < int(time.time()):

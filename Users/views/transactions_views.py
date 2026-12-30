@@ -69,10 +69,13 @@ class PaymentViewSet(viewsets.ViewSet):
     def start(self, request):
         user = request.user
         fundraising_id = request.data.get("fundraising_id")
-        amount = Decimal(request.data.get("amount", 0))
+        try:
+            amount = Decimal(request.data.get("amount", 0))
+        except Exception:
+            return Response({"error": "invalid amount"}, status=400)
 
         if amount <= 0:
-            return Response({"error": "amount > 0"})
+            return Response({"error": "amount > 0"}, status=400)
 
         if not fundraising_id:
             user = CustomUser.objects.get(pk=user.pk)
@@ -226,17 +229,10 @@ class PaymentViewSet(viewsets.ViewSet):
             transaction.transaction_status = Transaction.TransactionStatus.COMPLETE
             transaction.save(update_fields=["transaction_status"])
 
-            donor = Donor.objects.create(
-                user=user,
-                fundraising=transaction.fundraising,
-                amount=transaction.wallet_used + transaction.amount,
-                xp=transaction.fundraising.each_don_xp
-            )
-
-            donate_fundraising(
+            donor = donate_fundraising(
                 user=user,
                 fundraising_id=transaction.fundraising.id,
-                amount=donor.amount
+                amount=transaction.wallet_used + transaction.amount,
             )
 
         return render(request, "success_payment.html", {"donor": donor})

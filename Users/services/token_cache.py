@@ -17,6 +17,9 @@ class CacheJWTAuthentication(JWTAuthentication):
         
         user = cache.get(key)
         if user is not None:
+            if not User.objects.filter(pk=user_id, is_active=True).exists():
+                cache.delete(key)
+                raise AuthenticationFailed("User is inactive")
             return user
         try:
             user = super().get_user(validated_token)

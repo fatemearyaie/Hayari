@@ -52,7 +52,7 @@ class OTPVerifySerializer(serializers.Serializer):
 
 
 
-        if not otp_instance.otp:
+        if not otp_instance or not otp_instance.otp:
             raise serializers.ValidationError({"اخطار":"کد پیدا نشد."})
         if otp_instance.otp != otp:
             raise serializers.ValidationError({"اخطار":"کد نامعبتر است"})

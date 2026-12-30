@@ -1,11 +1,5 @@
-"""RED tests for observable defects in the supplied code.
+"""Regression tests for previously known defects in the supplied code."""
 
-@expectedFailure means the test describes DESIRED behavior but current code is known
-not to satisfy it. Removing the decorator after a fix turns it into a normal
-regression test. Do not interpret an expected failure as a passing feature.
-"""
-
-from unittest import expectedFailure
 from unittest.mock import patch
 
 from django.test import TestCase, override_settings
@@ -18,7 +12,6 @@ from Users.utils.google_auth import GoogleOIDC
 
 
 class KnownOTPProblems(TestCase):
-    @expectedFailure
     def test_unknown_otp_should_produce_validation_error_not_attribute_error(self):
         serializer = OTPVerifySerializer(data={"username": "09120000000", "otp": "123456"})
         # Current code accesses otp_instance.otp without checking for None.
@@ -27,7 +20,6 @@ class KnownOTPProblems(TestCase):
 
 
 class KnownGoogleProblems(TestCase):
-    @expectedFailure
     @override_settings(
         GOOGLE_ISSUERS={"https://accounts.google.com"},
         GOOGLE_ALLOWED_CLIENT_IDS=["our-client"],
@@ -46,7 +38,6 @@ class KnownGoogleProblems(TestCase):
 
 
 class KnownPaymentProblems(TestCase):
-    @expectedFailure
     def test_insufficient_balance_should_not_mark_withdrawal_complete(self):
         user = CustomUser.objects.create_user(phone="09127770000")
         tx = Transaction.objects.create(
@@ -59,7 +50,6 @@ class KnownPaymentProblems(TestCase):
         # Current transaction pre_save signal leaves transaction COMPLETE.
         self.assertNotEqual(tx.transaction_status, Transaction.TransactionStatus.COMPLETE)
 
-    @expectedFailure
     def test_invalid_amount_should_return_http_400(self):
         user = CustomUser.objects.create_user(phone="09127770001")
         client = APIClient()
@@ -72,7 +62,6 @@ class KnownPaymentProblems(TestCase):
 
 
 class KnownJWTCachingProblems(TestCase):
-    @expectedFailure
     @override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
     def test_disabled_user_should_not_be_accepted_from_stale_jwt_cache(self):
         from django.core.cache import cache
@@ -88,7 +77,6 @@ class KnownJWTCachingProblems(TestCase):
 
 
 class KnownDonationProblems(TestCase):
-    @expectedFailure
     @patch("Funds.services.donation.send_notification")
     @patch("Funds.services.donation.bump_version")
     @patch("Funds.signals.cache_signals.bump_version")
