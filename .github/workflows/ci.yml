@@ -2,7 +2,10 @@ name: Build, Test & Deploy
 
 on:
   push:
-    branches: [deploy]
+    branches: [master, deploy]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
 
 jobs:
   build:
@@ -92,7 +95,7 @@ jobs:
   deploy:
     needs: test
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/deploy'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/deploy'
 
     steps:
       - name: Deploy to server via SSH
