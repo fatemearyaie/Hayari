@@ -1,13 +1,25 @@
-name: CI
+name: Build, Test & Deploy
 
 on:
   push:
-    branches: [master]
-  pull_request:
-    branches: [master]
+    branches: [deploy]
 
 jobs:
-  lint-and-test:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        run: docker build -t hayari:${{ github.sha }} .
+
+  test:
+    needs: build
     runs-on: ubuntu-latest
 
     services:
@@ -54,7 +66,8 @@ jobs:
       GOOGLE_ANDROID_CLIENT_ID: ci-google-android-client
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
@@ -75,3 +88,24 @@ jobs:
 
       - name: Run pytest
         run: pytest
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/deploy'
+
+    steps:
+      - name: Deploy to server via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: ${{ secrets.DEPLOY_PORT || 22 }}
+          script: |
+            cd ${{ secrets.DEPLOY_PATH }}
+            git fetch origin deploy
+            git checkout deploy
+            git pull origin deploy
+            docker compose up -d --build
+            docker image prune -f
