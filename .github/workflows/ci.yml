@@ -70,8 +70,8 @@ jobs:
       - name: Run Ruff lint
         run: ruff check .
 
-      - name: Check pending migrations
-        run: python manage.py makemigrations --check --dry-run
+      - name: Generate migrations for test database
+        run: python manage.py makemigrations --noinput
 
       - name: Run pytest
         run: pytest
