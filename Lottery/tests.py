@@ -121,24 +121,24 @@ class LotteryModelAndTaskTests(TestCase):
         self.assertFalse(UserNotification.objects.exists())
 
     @patch("Lottery.tasks.send_firebase_task.delay")
-    @patch("Lottery.tasks.random.choices")
+    @patch("Lottery.tasks._weighted_sample_without_replacement")
     def test_task_assigns_unique_winners_and_defers_firebase_dispatch(
         self,
-        choices,
+        sampler,
         lottery_delay,
     ):
         lottery = self.create_lottery()
         first_reward = LotteryRewards.objects.create(lottery=lottery, place=1, amount=100)
         second_reward = LotteryRewards.objects.create(lottery=lottery, place=2, amount=50)
         UserFCMToken.objects.create(user=self.user, token="winner-token")
-        choice_calls = []
-        winner_choices = iter([[self.user.id], [self.other_user.id]])
+        sampled_calls = []
 
-        def choose_winner(pool_ids, weights, k):
-            choice_calls.append((list(pool_ids), list(weights), k))
-            return next(winner_choices)
+        def fake_sampler(eligible_iter, k):
+            pool = list(eligible_iter)
+            sampled_calls.append((pool, k))
+            return [self.user.id, self.other_user.id]
 
-        choices.side_effect = choose_winner
+        sampler.side_effect = fake_sampler
 
         with self.captureOnCommitCallbacks(execute=True):
             result = run_active_lottery.run()
@@ -146,16 +146,10 @@ class LotteryModelAndTaskTests(TestCase):
         self.assertEqual(result["status"], "done")
         self.assertEqual(result["winners"], [self.user.id, self.other_user.id])
         self.assertEqual(set(result["winners"]), {self.user.id, self.other_user.id})
-        self.assertEqual(choices.call_count, 2)
-        self.assertEqual(len(choice_calls), 2)
-        first_pool, first_weights, first_count = choice_calls[0]
-        second_pool, second_weights, second_count = choice_calls[1]
-        self.assertEqual(set(first_pool), {self.user.id, self.other_user.id})
-        self.assertEqual(dict(zip(first_pool, first_weights)), {self.user.id: 10, self.other_user.id: 5})
-        self.assertEqual(first_count, 1)
-        self.assertEqual(second_pool, [self.other_user.id])
-        self.assertEqual(second_weights, [5])
-        self.assertEqual(second_count, 1)
+        self.assertEqual(len(sampled_calls), 1)
+        pool, k = sampled_calls[0]
+        self.assertEqual(dict(pool), {self.user.id: 10, self.other_user.id: 5})
+        self.assertEqual(k, 2)
         first_reward.refresh_from_db()
         second_reward.refresh_from_db()
         self.assertEqual(first_reward.user_id, self.user.id)
