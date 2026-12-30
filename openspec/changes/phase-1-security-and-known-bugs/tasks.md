@@ -15,4 +15,4 @@
 ## 3. Regression Verification
 
 - [x] 3.1 Remove `@expectedFailure` decorators in `Users/tests/test_known_issues.py`.
-- [ ] 3.2 Run `pytest` across all apps and confirm 100% pass rate.
+- [x] 3.2 Run `pytest` across all apps and confirm 100% pass rate.

@@ -38,4 +38,4 @@ def send_fcm_on_notification_created(sender, instance: UserNotification, created
             "notification_id": str(instance.id),
         }
     }
-    send_firebase_task.delay(data)
+    transaction.on_commit(lambda: send_firebase_task.delay(data))

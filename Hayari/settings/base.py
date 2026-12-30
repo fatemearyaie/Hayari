@@ -46,8 +46,14 @@ LOGGING = {
 
     "formatters": {
         "default": {
-            "format": "[{asctime}] {levelname} {name}: {message}",
+            "format": "[{asctime}] {levelname} [{request_id}] {name}: {message}",
             "style": "{",
+        },
+    },
+
+    "filters": {
+        "request_id": {
+            "()": "Hayari.middleware.RequestIDFilter",
         },
     },
 
@@ -58,11 +64,13 @@ LOGGING = {
             "filename": LOG_DIR / "hayari_errors.log",
             "maxBytes": 10 * 1024 * 1024,
             "backupCount": 5,
+            "filters": ["request_id"],
             "formatter": "default",
         },
         "console": {
             "level": "WARNING",
             "class": "logging.StreamHandler",
+            "filters": ["request_id"],
             "formatter": "default",
         },
     },
@@ -120,6 +128,8 @@ REST_FRAMEWORK = {
         'user': '10000/day',
         'anon': '1000/day',
         'custom': '500/minute',
+        'otp_request': '5/minute',
+        'otp_verify': '10/minute',
     }
 }
 
@@ -133,6 +143,7 @@ SIMPLE_JWT = {
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'Hayari.middleware.RequestIDMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',

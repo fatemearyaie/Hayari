@@ -15,7 +15,7 @@ from Users.utils.identifier import username_identifier
 from rest_framework.views import APIView
 
 class OTPGeneratorView(APIView):
-    throttle_scope = 'user'
+    throttle_scope = 'otp_request'
     def post(self, request):
         serializer = OTPGeneratorSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -36,7 +36,7 @@ class OTPGeneratorView(APIView):
 
 
 class OTPVerifyView(APIView):
-    throttle_scope = 'custom'
+    throttle_scope = 'otp_verify'
     def post(self, request):
         serializer = OTPVerifySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

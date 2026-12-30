@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 import requests
+from django.core.cache import cache
 from django.db.models import F
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -37,8 +38,13 @@ def status_check(transaction, status, request, authority):
         "amount": int(transaction.amount),
     }
 
-    resp = requests.post(ZP_API_VERIFY, json=payload).json()
-    code = resp["data"]["code"]
+    try:
+        resp = requests.post(ZP_API_VERIFY, json=payload, timeout=10).json()
+        code = resp["data"]["code"]
+    except (requests.RequestException, ValueError, KeyError):
+        transaction.transaction_status = Transaction.TransactionStatus.CANCEL
+        transaction.save(update_fields=["transaction_status"])
+        return render(request, "error_payment.html", status=503)
 
     if code not in (100,):
         transaction.transaction_status = Transaction.TransactionStatus.CANCEL
@@ -58,7 +64,7 @@ class TransactionView(viewsets.ReadOnlyModelViewSet):
     ordering_fields = ['created_at', 'amount']
 
     def get_queryset(self):
-        return Transaction.objects.filter(user=self.request.user)
+        return Transaction.objects.filter(user=self.request.user).order_by("-created_at", "-id")
 
 
 
@@ -68,6 +74,13 @@ class PaymentViewSet(viewsets.ViewSet):
     @action(detail=False, methods=['post'])
     def start(self, request):
         user = request.user
+        idempotency_key = request.headers.get("Idempotency-Key")
+        cache_key = f"idempotency:payment:{user.pk}:{idempotency_key}" if idempotency_key else None
+        if cache_key:
+            cached = cache.get(cache_key)
+            if cached is not None:
+                return Response(cached["data"], status=cached["status"])
+
         fundraising_id = request.data.get("fundraising_id")
         try:
             amount = Decimal(request.data.get("amount", 0))
@@ -76,6 +89,11 @@ class PaymentViewSet(viewsets.ViewSet):
 
         if amount <= 0:
             return Response({"error": "amount > 0"}, status=400)
+
+        def _respond(payload, status_code=200):
+            if cache_key:
+                cache.set(cache_key, {"data": payload, "status": status_code}, timeout=600)
+            return Response(payload, status=status_code)
 
         if not fundraising_id:
             user = CustomUser.objects.get(pk=user.pk)
@@ -90,7 +108,7 @@ class PaymentViewSet(viewsets.ViewSet):
             payment_url = request.build_absolute_uri(
                 reverse('zarinpal-request', kwargs={'pk': tx.id}, request=request)
             )
-            return Response({
+            return _respond({
                 "payment_url": payment_url,
             })
 
@@ -123,7 +141,7 @@ class PaymentViewSet(viewsets.ViewSet):
                     amount=amount
                 )
 
-                return Response({
+                return _respond({
                     "from_wallet": True,
                     "pay_from_wallet": float(amount),
                     "pay_from_gateway": 0,
@@ -144,7 +162,7 @@ class PaymentViewSet(viewsets.ViewSet):
             reverse('zarinpal-request', kwargs={'pk': tx.id}, request=request)
         )
 
-        return Response({
+        return _respond({
             "from_wallet": False,
             "pay_from_wallet": float(wallet_balance),
             "pay_from_gateway": float(pay_from_gateway),
@@ -162,8 +180,11 @@ class PaymentViewSet(viewsets.ViewSet):
             "description": "donation",
         }
 
-        resp = requests.post(ZP_API_REQUEST, json=payload).json()
-        if resp["data"]["code"] != 100:
+        try:
+            resp = requests.post(ZP_API_REQUEST, json=payload, timeout=10).json()
+        except (requests.RequestException, ValueError):
+            return HttpResponse("Payment gateway unavailable", status=503)
+        if resp.get("data", {}).get("code") != 100:
             return HttpResponse(str(resp), status=400)
 
         transaction.authority = resp["data"]["authority"]

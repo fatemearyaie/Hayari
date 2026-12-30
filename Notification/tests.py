@@ -80,11 +80,12 @@ class NotificationModelAndServiceTests(TestCase):
         )
 
     def test_notification_serializer_keeps_server_fields_read_only(self):
-        notification = UserNotification.objects.create(
-            user=self.user,
-            title="Title",
-            description="Description",
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            notification = UserNotification.objects.create(
+                user=self.user,
+                title="Title",
+                description="Description",
+            )
         data = UserNotificationSerializer(notification).data
         self.assertEqual(data["user"], self.user.id)
         self.assertEqual(data["title"], "Title")
@@ -109,11 +110,12 @@ class NotificationModelAndServiceTests(TestCase):
     @patch("Notification.signals.notification_signals.send_firebase_task.delay")
     def test_notification_signal_queues_only_when_user_has_token(self, delay):
         token = UserFCMToken.objects.create(user=self.user, token="token-1")
-        notification = UserNotification.objects.create(
-            user=self.user,
-            title="Title",
-            description="Description",
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            notification = UserNotification.objects.create(
+                user=self.user,
+                title="Title",
+                description="Description",
+            )
         delay.assert_called_once_with({
             "title": "Title",
             "message": "Description",

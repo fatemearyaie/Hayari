@@ -1,6 +1,8 @@
+import heapq
 import random
 
 from celery import shared_task
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
@@ -12,8 +14,39 @@ from Users.models import CustomUser
 from .models import Lottery, LotteryRewards
 
 
+LOTTERY_LOCK_KEY = "lock:run_active_lottery"
+LOTTERY_LOCK_TTL = 55
+
+
+def _weighted_sample_without_replacement(eligible_iter, k):
+    """A-Res weighted reservoir sampling in O(k) memory without replacement."""
+    if k <= 0:
+        return []
+    heap = []
+    for user_id, score in eligible_iter:
+        if score <= 0:
+            continue
+        key = random.random() ** (1.0 / float(score))
+        if len(heap) < k:
+            heapq.heappush(heap, (key, user_id))
+        elif key > heap[0][0]:
+            heapq.heapreplace(heap, (key, user_id))
+    heap.sort(reverse=True)
+    return [user_id for _, user_id in heap]
+
+
 @shared_task
 def run_active_lottery():
+    if not cache.add(LOTTERY_LOCK_KEY, "1", timeout=LOTTERY_LOCK_TTL):
+        return {"status": "locked"}
+
+    try:
+        return _execute_active_lottery()
+    finally:
+        cache.delete(LOTTERY_LOCK_KEY)
+
+
+def _execute_active_lottery():
     with transaction.atomic():
         lottery = (
             Lottery.objects
@@ -41,30 +74,19 @@ def run_active_lottery():
             lottery.save(update_fields=["is_active"])
             return {"status": "no_rewards"}
 
-        users = list(
+        eligible_iter = (
             CustomUser.objects
             .filter(is_active=True, month_score__gt=0)
             .values_list("id", "month_score")
+            .iterator(chunk_size=1000)
         )
 
-        if not users:
+        winners = _weighted_sample_without_replacement(eligible_iter, len(rewards))
+
+        if not winners:
             lottery.is_active = False
             lottery.save(update_fields=["is_active"])
             return {"status": "no_eligible_users"}
-
-        pool_ids = [user_id for user_id, score in users]
-        pool_weights = [score for user_id, score in users]
-
-        winners_count = min(len(rewards), len(pool_ids))
-
-        winners = []
-        for _ in range(winners_count):
-            winner_id = random.choices(pool_ids, weights=pool_weights, k=1)[0]
-            winners.append(winner_id)
-
-            index = pool_ids.index(winner_id)
-            pool_ids.pop(index)
-            pool_weights.pop(index)
 
         notifications_payloads = []
         assigned_rewards = []

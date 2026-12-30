@@ -15,4 +15,4 @@
 ## 3. Health Check Endpoint & Tests
 
 - [x] 3.1 Add `GET /health/` view and route in `Hayari/urls.py` checking Postgres and Redis.
-- [ ] 3.2 Add unit tests for `/health/` (200 healthy, 503 degraded) and verify `pytest` passes.
+- [x] 3.2 Add unit tests for `/health/` (200 healthy, 503 degraded) and verify `pytest` passes.
