@@ -8,7 +8,7 @@ from sentry_sdk.integrations.django import DjangoIntegration
 ALLOWED_HOSTS=['84.200.80.115','api.hayari.app','hayari.app','localhost','127.0.0.1','0.0.0.0']
 
 
-DEBUG = config("DEBUG")
+DEBUG = config("DEBUG", default=False, cast=bool)
 SECRET_KEY = config("SECRET_KEY")
 
 DATABASES = {
@@ -25,7 +25,7 @@ DATABASES = {
 
 
 CORS_ALLOW_ALL_ORIGINS = False
-CORS_ALLOWED_ORIGIN = [
+CORS_ALLOWED_ORIGINS = [
     'https://web.hayari.app',
 ]
 CORS_ALLOW_HEADERS = list(default_headers) + ['x-csrftoken']
@@ -46,13 +46,13 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 
 # --- Sentry initialization ---
-SENTRY_DSN = config("SENTRY_DSN")
+SENTRY_DSN = config("SENTRY_DSN", default="")
 if SENTRY_DSN:
     sentry_sdk.init(
         dsn=SENTRY_DSN,
         integrations=[DjangoIntegration()],
         send_default_pii=True,
-        traces_sample_rate=1.0, # Track 100% of incoming requests
+        traces_sample_rate=config("SENTRY_TRACES_SAMPLE_RATE", default=0.1, cast=float),
         profile_session_sample_rate=0.0,
         profile_lifecycle="trace",
     )

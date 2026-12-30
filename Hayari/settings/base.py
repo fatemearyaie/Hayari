@@ -52,8 +52,10 @@ LOGGING = {
     "handlers": {
         "file": {
             "level": "ERROR",
-            "class": "logging.FileHandler",
+            "class": "logging.handlers.RotatingFileHandler",
             "filename": LOG_DIR / "hayari_errors.log",
+            "maxBytes": 10 * 1024 * 1024,
+            "backupCount": 5,
             "formatter": "default",
         },
         "console": {
@@ -191,8 +193,8 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 
 
-# --- Redis & Celery (hostnames only) ---
-REDIS_URL = "redis://redis:6379/1"
+# --- Redis & Celery ---
+REDIS_URL = config("REDIS_URL", default="redis://redis:6379/1")
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
@@ -210,8 +212,8 @@ CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND', default='redis://redis:6
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_TASK_ALWAYS_EAGER = False
-CELERY_TASK_SOFT_TIME_LIMIT = 60
-CELERY_TASK_TIME_LIMIT = 30
+CELERY_TASK_SOFT_TIME_LIMIT = 30
+CELERY_TASK_TIME_LIMIT = 60
 CELERY_TASK_ACKS_LATE = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_TASK_IGNORE_RESULT = True
@@ -251,7 +253,7 @@ SMS_PATTERN = config('SMS_PATTERN', default='')
 
 
 MERCHANT = config('MERCHANT')
-SANDBOX = True
+SANDBOX = config('SANDBOX', default=True, cast=bool)
 
 UNFOLD = {
     "DASHBOARD_CALLBACK": "Hayari.admin.dashboard.dashboard_context",

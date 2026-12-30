@@ -13,7 +13,6 @@ echo "Postgres is ready."
 
 if [ "${RUN_MIGRATIONS}" = "1" ]; then
   echo "Running migrations..."
-  python manage.py makemigrations
   python manage.py migrate --noinput
   python manage.py createcachetable || true
 fi

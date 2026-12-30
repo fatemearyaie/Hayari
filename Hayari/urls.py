@@ -2,7 +2,10 @@
 from django.contrib import admin
 from django.urls import path, include
 
+from Hayari.health import health_check
+
 urlpatterns = [
+    path('health/', health_check, name='health-check'),
     path('admin/', admin.site.urls),
     path('api/v1/users/', include('Users.urls.v1.users_urls')),
     path('api/v1/funds/', include('Funds.urls.v1.funds_urls')),

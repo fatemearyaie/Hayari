@@ -13,10 +13,6 @@
 __pycache__/
 db.sqlite3
 
-# migration files
-**/migrations/**
-!**/migrations
-!**/migrations/__init__.py
 
 
 # Django static and media files

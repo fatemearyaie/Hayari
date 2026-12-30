@@ -2,7 +2,7 @@ from decouple import config
 import os
 from .base import *
 
-DEBUG = config("DEBUG")
+DEBUG = config("DEBUG", default=True, cast=bool)
 SECRET_KEY = config("SECRET_KEY")
 
 DATABASES = {
