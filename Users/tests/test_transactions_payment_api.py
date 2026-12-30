@@ -53,8 +53,7 @@ class TransactionAndPaymentAPITests(PaymentBase, TestCase):
         response = self.client.post(
             "/api/v1/users/zarinpal/start/", {"amount": 0}, format="json"
         )
-        # The existing implementation returns HTTP 200 with an error body.
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 400)
         self.assertIn("error", response.data)
         self.assertFalse(Transaction.objects.exists())
 

@@ -223,8 +223,8 @@ class AdsModelAndSerializerTests(TestCase):
                     data=advertisement_data(self.city.id, self.category.id, video=video_file()),
                     context={"request": request_for(self.user)},
                 )
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("ویدیو", serializer.errors)
+                self.assertFalse(serializer.is_valid())
+                self.assertIn("ویدیو", serializer.errors)
 
     def test_creation_charges_balance_and_records_transaction(self):
         serializer = CreateAdvertisementSerializer(
