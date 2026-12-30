@@ -84,11 +84,8 @@ class GoogleAuthView(APIView):
             )
             claims = GoogleOIDC.verify_id_token(tokens["id_token"])
 
-        sub = claims["sub"]
+        _ = claims["sub"]
         email = claims.get("email") or ""
-        given_name = claims.get("given_name") or ""
-        family_name = claims.get("family_name") or ""
-        picture = claims.get("picture")  # optional
 
         with transaction.atomic():
             # Find existing social account

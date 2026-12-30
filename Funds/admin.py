@@ -1,18 +1,16 @@
+from django import forms
 from django.contrib import admin
 from django.contrib.humanize.templatetags.humanize import intcomma
+from location_field.forms.plain import PlainLocationField
 from unfold.admin import ModelAdmin, TabularInline
 
-from Funds.models import FundRaising, FundImage, Donor
+from Funds.models import Donor, FundImage, FundRaising
+
 
 class FundImageInline(TabularInline):
     model = FundImage
     extra = 1
     fields = ['image', 'Fund']
-from django import forms
-from django.contrib import admin
-from location_field.forms.plain import PlainLocationField
-
-from .models import FundRaising
 
 
 class FundRaisingAdminForm(forms.ModelForm):
